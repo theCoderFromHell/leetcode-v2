@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "servers": {
+      "leetcode": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@jinzcdev/leetcode-mcp-server",
+          "--site",
+          "global"
+        ]
+      }
+    }
+  }
+}
