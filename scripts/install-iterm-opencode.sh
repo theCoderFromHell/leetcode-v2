@@ -121,9 +121,35 @@ end run
 APPLESCRIPT
 }
 
-# Plain `opencode` launches into the Ubuntu-font iTerm profile automatically.
+# Plain `opencode`: runs in place when the session already uses the OpenCode
+# profile or when the current pane is part of a split; otherwise it opens a new
+# Ubuntu-font tab.
 opencode() {
   if [[ "$TERM_PROGRAM" != "iTerm.app" || "$ITERM_PROFILE" == "OpenCode" ]]; then
+    command opencode "$@"
+    return
+  fi
+  local guid="${ITERM_SESSION_ID##*:}" split=""
+  if [[ -n "$guid" ]]; then
+    split=$(osascript -e '
+on run argv
+  set g to item 1 of argv
+  tell application "iTerm2"
+    repeat with w in windows
+      repeat with t in tabs of w
+        repeat with s in sessions of t
+          if (id of s) is g then
+            if (count of sessions of t) > 1 then return "1"
+            return "0"
+          end if
+        end repeat
+      end repeat
+    end repeat
+  end tell
+  return "0"
+end run' "$guid" 2>/dev/null)
+  fi
+  if [[ "$split" == "1" ]]; then
     command opencode "$@"
   else
     oc "$@"
@@ -136,4 +162,6 @@ fi
 
 echo
 echo "Done. Open a new shell (or run: source ~/.zshrc), then run: opencode"
-echo "Tabs opened that way use the \"$PROFILE_NAME\" profile; other iTerm tabs keep your default font."
+echo "It opens a new \"$PROFILE_NAME\" tab, unless you're already in an OpenCode"
+echo "session or a split pane — in those cases it runs in the current pane."
+echo "Other iTerm tabs keep your default font."
